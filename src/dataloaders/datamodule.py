@@ -15,6 +15,14 @@ from src.dataloaders import GSVCitiesDataset
 from src.dataloaders import PittsburghDataset
 from src.dataloaders import MapillarySLSDataset
 
+GEO_AUGS = {
+    'rotate':      lambda: T.RandomRotation(degrees=15),
+    'shear_x':     lambda: T.RandomAffine(degrees=0, shear=(-15, 15, 0, 0)),
+    'shear_y':     lambda: T.RandomAffine(degrees=0, shear=(0, 0, -15, 15)),
+    'translate_x': lambda: T.RandomAffine(degrees=0, translate=(0.1, 0)),
+    'translate_y': lambda: T.RandomAffine(degrees=0, translate=(0, 0.1)),
+}
+
 class VPRDataModule(L.LightningDataModule):
     def __init__(
         self,
@@ -28,6 +36,7 @@ class VPRDataModule(L.LightningDataModule):
         num_workers: int = 8,
         shuffle: bool = False,
         mean_std: dict = {"mean":[0.485, 0.456, 0.406], "std":[0.229, 0.224, 0.225]},
+        geo_aug: str = None 
     ):
         super().__init__()
         self.gsv_cities_path = gsv_cities_path
@@ -41,12 +50,11 @@ class VPRDataModule(L.LightningDataModule):
         self.num_workers = num_workers
         self.shuffle = shuffle
         
-        self.train_transform = T.Compose([
-            T.Resize(train_img_size, interpolation=3),
-            T.RandAugment(num_ops=3, magnitude=15, interpolation=2),
-            T.ToDtype(torch.float32, scale=True),
-            T.Normalize(**mean_std),
-        ])
+        train_ops = [T.Resize(train_img_size, interpolation=3)]
+        if geo_aug is not None:
+            train_ops.append(GEO_AUGS[geo_aug]())        # replaces RandAugment
+        train_ops += [T.ToDtype(torch.float32, scale=True), T.Normalize(**mean_std)]
+        self.train_transform = T.Compose(train_ops)
         
         self.val_transform = T.Compose([
             T.Resize(val_img_size, interpolation=3),

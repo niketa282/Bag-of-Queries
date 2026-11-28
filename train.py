@@ -21,7 +21,7 @@ from src.dataloaders.datamodule import VPRDataModule
 class HyperParams:
     def __init__(self):
         ## Backbone config:
-        self.backbone_name: str = "dinov2_vitb14"    # resnet18, resnet50, dinov2_vits14, dinov2_vitl14
+        self.backbone_name: str = "resnet50"    # resnet18, resnet50, dinov2_vits14, dinov2_vitl14
         self.unfreeze_n_blocks: int = 2              # number of blocks to unfreeze in the backbone
         
         ## BoQ config:
@@ -30,17 +30,19 @@ class HyperParams:
         self.num_layers: int = 2
         self.output_dim: int = 8192
         
+        self.geo_aug: str = None             # None, rotate, shear_x, shear_y, translate_x, translate_y
+
         ## Datasets:
         # NOTE: if you already have OpenVPRLab, you can set the path to the datasets from there
         # otherwise use the dowload scripts in `scripts/` to download to `data/` folder 
-        self.gsv_cities_path: str = "../OpenVPRLab/data/train/gsv-cities"    # path to gsv-cities in OpenVPRLab
+        self.gsv_cities_path: str = "/iridisfs/geosets/gsvcities"    # path to gsv-cities in OpenVPRLab
         # gsv_cities_path: str = "./data/train/gsv-cities"                   # or path to gsv-cities in this project
         
         self.cities: str | list = "all" # train on all cities
         # self.cities: str | list = ["Bangkok", "Boston", "PRS"] # train on a subset of cities (check the gsv-cities folder)
         
         self.val_sets: dict = {
-            "msls-val":     "./data/val/msls-val",              # path to the msls-val dataset
+           # "msls-val":     "./data/val/msls-val",              # path to the msls-val dataset
             "pitts30k-val": "./data/val/pitts30k-val",          # path to the pitts30k-val dataset
         }
         
@@ -120,6 +122,7 @@ def train(hparams, dev_mode=False):
         batch_size=hparams.batch_size,
         num_workers=hparams.num_workers,
         shuffle=False,
+        geo_aug=hparams.geo_aug
     )
     
     # If you want to display the datasets and training configs
@@ -130,7 +133,7 @@ def train(hparams, dev_mode=False):
     # we use Tensorboard for logging (integrated with PyTorch Lightning)
     tensorboard_logger = TensorBoardLogger(
         save_dir=f"./logs",
-        name=f"{hparams.backbone_name}",
+        name=f"{hparams.backbone_name}_{hparams.geo_aug or 'noaug'}_s{hparams.seed}",
         default_hp_metric=False
     )
     
@@ -141,8 +144,8 @@ def train(hparams, dev_mode=False):
     
     # Define the checkpointing callback
     checkpointing = callbacks.ModelCheckpoint(
-        monitor="msls-val/R@1",  # <==== monitor the Recall@1 on the msls-val dataset
-        filename="epoch[{epoch:02d}]_R@1[{msls-val/R@1:.4f}]_R@5[{msls-val/R@5:.4f}]",
+        monitor="pitts30k-val/R@1",  # <==== monitor the Recall@1 on the pitts30k-val dataset
+        filename="epoch[{epoch:02d}]_R@1[{pitts30k-val/R@1:.4f}]_R@5[{pitts30k-val/R@5:.4f}]",
         auto_insert_metric_name=False,
         save_weights_only=False,
         save_top_k=3,
@@ -197,6 +200,8 @@ def parse_args():
     parser.add_argument('--backbone',   type=str, help='Backbone model name [resnet50, dinov2]')
     parser.add_argument('--unfreeze_n', type=int, help='Number of blocks to unfreeze in the backbone.')
     parser.add_argument("--dim",        type=int, help="Output dimensionality.")
+    parser.add_argument('--geo_aug', type=str, choices=['rotate', 'shear_x', 'shear_y', 'translate_x', 'translate_y'],
+                        help='Single geometric augmentation (omit for no augmentation).')
 
     return parser.parse_args()
 
@@ -229,5 +234,8 @@ if __name__ == "__main__":
         hparams.unfreeze_n_blocks = args.unfreeze_n
     if args.dim:
         hparams.output_dim = args.dim
+    if args.geo_aug:
+        hparams.geo_aug = args.geo_aug
+
     
     train(hparams, dev_mode=args.dev)

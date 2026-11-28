@@ -65,7 +65,7 @@ def compute_recall_performance(
     for q_idx, pred in enumerate(predictions):
         for i, n in enumerate(k_values):
             # if in top N then also in top NN, where NN > N
-            if np.any(np.in1d(pred[:n], ground_truth[q_idx])):
+            if np.any(np.isin(pred[:n], ground_truth[q_idx])):
                 correct_at_k[i:] += 1
                 break
 
