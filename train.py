@@ -30,7 +30,7 @@ class HyperParams:
         self.num_layers: int = 2
         self.output_dim: int = 8192
         
-        self.geo_aug: str = None             # None, rotate, shear_x, shear_y, translate_x, translate_y
+        self.geo_aug: str = None             # None (no augmentation), randaugment, colour_plus_one
 
         ## Datasets:
         # NOTE: if you already have OpenVPRLab, you can set the path to the datasets from there
@@ -200,8 +200,8 @@ def parse_args():
     parser.add_argument('--backbone',   type=str, help='Backbone model name [resnet50, dinov2]')
     parser.add_argument('--unfreeze_n', type=int, help='Number of blocks to unfreeze in the backbone.')
     parser.add_argument("--dim",        type=int, help="Output dimensionality.")
-    parser.add_argument('--geo_aug', type=str, choices=['rotate', 'shear_x', 'shear_y', 'translate_x', 'translate_y'],
-                        help='Single geometric augmentation (omit for no augmentation).')
+    parser.add_argument('--geo_aug', type=str, choices=['randaugment', 'colour_plus_one'],
+                        help='Augmentation policy (omit for no augmentation).')
 
     return parser.parse_args()
 

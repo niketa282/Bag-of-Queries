@@ -11,8 +11,8 @@
 
 # Usage (from the BoQ folder):
 #   sbatch train.slurm                # no augmentation baseline
-#   sbatch train.slurm rotate         # rotate | shear_x | shear_y | translate_x | translate_y
-#   sbatch train.slurm rotate 2025    # optional second argument: seed (default 190223)
+#   sbatch train.slurm randaugment         # randaugment | colour_plus_one
+#   sbatch train.slurm randaugment 1       # optional second argument: seed (default 190223)
 
 GEO_AUG=${1:-none}
 SEED=${2:-190223}

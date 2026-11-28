@@ -27,3 +27,5 @@ dev.ipynb
 slurm_logs/
 
 results/
+
+scratch_*
