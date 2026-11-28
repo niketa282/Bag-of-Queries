@@ -25,3 +25,5 @@ logs/
 dev.ipynb
 # SLURM job output
 slurm_logs/
+
+results/
